@@ -1,4 +1,4 @@
-# Kannu (കണ്ണ്) v2: walking assistant for blind people
+# Kannu (കണ്ണ്) v3: walking assistant for blind people
 
 Kannu is a free web app that turns a phone camera into a guide for blind and low-vision people. It watches the path ahead and speaks through a Bluetooth headset. It is made for **completely blind users**: **Malayalam by default** (English on request), short spoken phrases, clock directions, and the whole screen works as one big button.
 
@@ -42,6 +42,41 @@ Starting: tap **anywhere** on the screen.
 
 Laptop testing keys: `Space` = tap / start, `n` = next mode, `v` = voice, `l` = language, `h` = help, `c` = calibrate.
 To open in English, add `?lang=en` to the link.
+
+## Audio controls, keyboard and screen readers (v3)
+
+**Big buttons on screen** (at least 64 px tall, high contrast, with Malayalam and English labels):
+
+| Row 1 | Row 2 |
+|---|---|
+| 👁 Describe / 📖 Read / 💵 Check note (changes with the mode) · 🔄 Change mode · 🎤 Speak | ⏸ Pause / ▶ Play · 🔁 Repeat · 🐢 Slower · 🐇 Faster · ⏹ Stop speaking |
+
+- **Pause** stops talking and stops the automatic warnings. **Play** resumes them and repeats what was interrupted.
+- **Repeat** says the last message again.
+- The speed you choose is saved on the phone.
+
+**Keyboard shortcuts** (for laptops and Bluetooth keyboards):
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| Space | Describe / read / check note | P | Pause / play |
+| N | Next mode | R | Repeat |
+| V | Voice command | − / + | Slower / faster |
+| 1–4 | Walk / Find / Read / Money | Esc or S | Stop speaking |
+| J | Search jobs | L | Switch language |
+| H | Help (includes the shortcuts) | C | Calibrate |
+
+**Screen readers (TalkBack / VoiceOver / NVDA):**
+- Every button has a spoken label and a keyboard shortcut (`aria-keyshortcuts`).
+- The Play/Pause button reports its state (`aria-pressed`).
+- The status text is **not** a live region, because Kannu already speaks every message itself and otherwise the user would hear it twice.
+- With TalkBack on, swipe to the buttons and double tap them. The tap, hold and shake gestures on the camera area are meant for use without TalkBack.
+
+**New voice commands:**
+- "ഈ പേജ് വായിക്കുക" / "read this page": reads the printed page in front of the camera
+- "വീണ്ടും പറയുക" / "repeat"
+- "നിർത്തുക" / "pause" · "തുടരുക" / "play"
+- "ഡ്രൈവർ ജോലി തിരയുക" / "search driver jobs in Kochi": opens a Google job search for that job. Results are read with TalkBack. Press back to return to Kannu. Say just "ജോലി" / "jobs" and Kannu will ask which job.
 
 ## How to run it
 

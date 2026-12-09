@@ -21,7 +21,19 @@
   #hud { position:absolute; left:0; right:0; bottom:0; padding:18px 18px calc(18px + env(safe-area-inset-bottom));
     background:linear-gradient(transparent, rgba(0,0,0,.92) 35%); pointer-events:none; }
   #status { font-size:26px; font-weight:700; line-height:1.35; min-height:2.7em; }
-  #hint { margin-top:8px; font-size:14px; opacity:.75; line-height:1.45; }
+  #hint { margin-top:6px; font-size:13px; opacity:.7; line-height:1.4; }
+  #controls { pointer-events:auto; margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  #controls .row { display:grid; gap:8px; }
+  #controls .r1 { grid-template-columns:1.4fr 1fr 1fr; }
+  #controls .r2 { grid-template-columns:repeat(5,1fr); }
+  #controls button { min-height:64px; border-radius:16px; border:3px solid #fff; background:rgba(0,0,0,.8); color:#fff;
+    font:inherit; font-size:15px; font-weight:800; padding:6px 4px; line-height:1.15; touch-action:manipulation; }
+  #controls .r1 button { min-height:72px; font-size:18px; }
+  #controls button .ic { display:block; font-size:24px; line-height:1.1; }
+  #controls #bMain { background:var(--accent); color:#000; border-color:var(--accent); }
+  #controls button[aria-pressed="true"] { background:#fff; color:#000; }
+  #controls button:focus-visible { outline:5px solid #00e5ff; outline-offset:2px; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #cross { position:absolute; top:50%; left:50%; width:22%; height:26%; transform:translate(-50%,-50%);
     border:3px dashed rgba(255,212,0,.6); border-radius:14px; display:none; pointer-events:none; }
   #listen { position:absolute; top:50%; left:50%; width:140px; height:140px; margin:-70px 0 0 -70px; border-radius:50%;
@@ -43,8 +55,24 @@
   <div id="cross" aria-hidden="true"></div>
   <div id="top"><div id="mode">കണ്ണ്</div><div id="lang">മല</div></div>
   <div id="listen" aria-hidden="true"></div>
+  <h1 class="sr-only">കണ്ണ് - Kannu walking assistant</h1>
   <div id="hud">
-    <div id="status" aria-live="assertive"></div>
+    <!-- not aria-live: Kannu speaks every message itself, so a screen reader would say it twice -->
+    <div id="status" role="status" aria-live="off"></div>
+    <div id="controls" role="toolbar" aria-label="Kannu controls">
+      <div class="row r1">
+        <button id="bMain" type="button" aria-keyshortcuts="Space"></button>
+        <button id="bMode" type="button" aria-keyshortcuts="N"></button>
+        <button id="bVoice" type="button" aria-keyshortcuts="V"></button>
+      </div>
+      <div class="row r2">
+        <button id="bPlay" type="button" aria-keyshortcuts="P" aria-pressed="false"></button>
+        <button id="bRepeat" type="button" aria-keyshortcuts="R"></button>
+        <button id="bSlow" type="button" aria-keyshortcuts="-"></button>
+        <button id="bFast" type="button" aria-keyshortcuts="+"></button>
+        <button id="bStop" type="button" aria-keyshortcuts="Escape"></button>
+      </div>
+    </div>
     <div id="hint"></div>
   </div>
   <div id="start" role="button" tabindex="0" aria-label="കണ്ണ് തുടങ്ങാൻ സ്ക്രീനിൽ എവിടെയെങ്കിലും തൊടുക. Tap anywhere to start Kannu.">
@@ -91,6 +119,7 @@ const S = {
   smooth: {}, last: {}, lastWarnAt: 0, clearSaid: true,
   lastSeenTarget: 0, lastBeep: 0, hitStreak: 0, pendKey: '', pendN: 0,
   audio: null, silent: null, ocr: null, ocrLangs: '',
+  lastSpoken: '', beforePause: '', awaiting: null,
 };
 
 /* ---------------- Objects: Malayalam names & real-world sizes ---------------- */
@@ -149,7 +178,7 @@ const T = {
   ml: {
     loading:'കണ്ണ് തുടങ്ങുന്നു. കാത്തിരിക്കുക.',
     ready:'കണ്ണ് തയ്യാർ. നടത്തം മോഡ്. ഒരു തവണ തൊട്ടാൽ, മുന്നിലുള്ളത് പറയും. രണ്ടു തവണ തൊട്ടാൽ, മോഡ് മാറും. അമർത്തിപ്പിടിച്ചാൽ, സംസാരിക്കാം.',
-    help:'പറയാവുന്നത്: മുന്നിൽ എന്താണ്. കുപ്പി കണ്ടെത്തുക. വായിക്കുക. നോട്ട് നോക്കുക. നടത്തം. നിർത്തുക. തുടങ്ങുക. പതുക്കെ. വേഗം. ഇംഗ്ലീഷ്.',
+    help:'പറയാവുന്നത്: മുന്നിൽ എന്താണ്. കുപ്പി കണ്ടെത്തുക. ഈ പേജ് വായിക്കുക. നോട്ട് നോക്കുക. ഡ്രൈവർ ജോലി തിരയുക. നടത്തം. വീണ്ടും പറയുക. നിർത്തുക. തുടരുക. പതുക്കെ. വേഗം. ഇംഗ്ലീഷ്. താഴെ വലിയ ബട്ടണുകളും ഉണ്ട്.',
     walk:'നടത്തം മോഡ്. തടസ്സങ്ങൾ പറഞ്ഞുതരാം.',
     find_none:'തിരയൽ മോഡ്. അമർത്തിപ്പിടിച്ച്, സാധനത്തിന്റെ പേര് പറയുക.',
     find:n=>`${n} തിരയുന്നു. ഫോൺ കൈയിൽ പിടിച്ച്, പതുക്കെ തിരിക്കുക.`,
@@ -187,13 +216,20 @@ const T = {
     mic_denied:'മൈക്ക് അനുമതി ഇല്ല.',
     wait:'തയ്യാറാകുന്നു. കാത്തിരിക്കുക.',
     slower:'പതുക്കെ പറയാം.', faster:'വേഗത്തിൽ പറയാം.',
+    nothing_said:'ഇതുവരെ ഒന്നും പറഞ്ഞിട്ടില്ല.',
+    silenced:'',
+    jobs_ask:'ഏത് ജോലി? ഇപ്പോൾ പറയുക.',
+    jobs_open:q=>`${q}, ജോലികൾ തുറക്കുന്നു. ടോക്ക്ബാക്ക് ഉപയോഗിച്ച് വായിക്കാം. തിരികെ വരാൻ, ബാക്ക് അമർത്തുക.`,
+    keys_help:'കീബോർഡ്: സ്പേസ്, വിവരണം. എൻ, മോഡ്. വി, സംസാരിക്കുക. പി, നിർത്തുക അല്ലെങ്കിൽ തുടരുക. ആർ, വീണ്ടും. മൈനസ്, പതുക്കെ. പ്ലസ്, വേഗം. എസ്കേപ്പ്, മിണ്ടാതിരിക്കുക. ജെ, ജോലി തിരയുക. എൽ, ഭാഷ. എച്ച്, സഹായം.',
+    btn:{ describe:'വിവരണം', read:'വായിക്കുക', money:'നോട്ട് നോക്കുക', calib:'അളക്കുക', mode:'മോഡ് മാറ്റം', voice:'സംസാരിക്കുക',
+          pause:'നിർത്തുക', play:'തുടരുക', repeat:'വീണ്ടും', slow:'പതുക്കെ', fast:'വേഗം', stop:'മിണ്ടാതെ' },
     modeNames:{ walk:'നടത്തം', find:'തിരയൽ', read:'വായന', money:'പണം', calib:'അളവ്' },
-    hint:'ഒരു തവണ തൊടുക: വിവരണം / വായന • രണ്ടു തവണ: മോഡ് മാറ്റം • അമർത്തിപ്പിടിക്കുക / കുലുക്കുക / ഹെഡ്‌സെറ്റ് ബട്ടൺ: സംസാരിക്കുക',
+    hint:'സ്ക്രീനിൽ: ഒരു തവണ തൊടുക = വിവരണം • രണ്ടു തവണ = മോഡ് • അമർത്തിപ്പിടിക്കുക = സംസാരിക്കുക • കീബോർഡ്: H = സഹായം',
   },
   en: {
     loading:'Starting Kannu. Please wait.',
     ready:'Kannu is ready. Walking mode. Tap once, to hear what is in front. Double tap, to change mode. Press and hold, to speak.',
-    help:'You can say: what is in front. Find bottle. Read. Check money. Walking mode. Stop. Start. Slower. Faster. Malayalam.',
+    help:'You can say: what is in front. Find bottle. Read this page. Check money. Search driver jobs. Walking mode. Repeat. Pause. Play. Slower. Faster. Malayalam. There are also big buttons at the bottom of the screen.',
     walk:'Walking mode. I will warn you about obstacles.',
     find_none:'Find mode. Press and hold, then say the object name.',
     find:n=>`Finding ${n}. Hold the phone in your hand, and turn slowly.`,
@@ -231,8 +267,15 @@ const T = {
     mic_denied:'Microphone permission is blocked.',
     wait:'Still loading. Please wait.',
     slower:'Speaking slower.', faster:'Speaking faster.',
+    nothing_said:'Nothing to repeat yet.',
+    silenced:'',
+    jobs_ask:'Which job? Say it now.',
+    jobs_open:q=>`Opening ${q} jobs. Use TalkBack to read the results. Press back to return to Kannu.`,
+    keys_help:'Keyboard: Space, describe. N, mode. V, voice command. P, pause or play. R, repeat. Minus, slower. Plus, faster. Escape, stop speaking. J, search jobs. L, language. H, help.',
+    btn:{ describe:'Describe', read:'Read', money:'Check note', calib:'Calibrate', mode:'Change mode', voice:'Speak',
+          pause:'Pause', play:'Play', repeat:'Repeat', slow:'Slower', fast:'Faster', stop:'Stop' },
     modeNames:{ walk:'WALK', find:'FIND', read:'READ', money:'MONEY', calib:'CALIBRATE' },
-    hint:'Tap: describe / read • Double tap: next mode • Hold, shake or headset button: voice command',
+    hint:'Screen: tap = describe • double tap = mode • hold = speak • Keyboard: H = help',
   }
 };
 const ML_MISSING = 'Malayalam voice is not installed on this phone. Open Settings, Text to speech, Google, and install the Malayalam voice.';
@@ -261,8 +304,56 @@ function say(text, priority = 'normal') {
   if (priority === 'low' && (speechSynthesis.speaking || speechSynthesis.pending)) return false;
   speechSynthesis.cancel();
   setStatus(text);
+  S.lastSpoken = text;
   speakChunks(chunk(text));
   return true;
+}
+function afterSpeech(fn) {            // run fn once the voice has finished talking
+  const t0 = performance.now();
+  const iv = setInterval(() => {
+    if (!speechSynthesis.speaking || performance.now() - t0 > 15000) { clearInterval(iv); fn(); }
+  }, 150);
+}
+
+/* ---------------- Audio controls: pause / play / repeat / speed / stop ---------------- */
+function pauseOrPlay() {
+  if (S.paused) {
+    S.paused = false; updateHud();
+    const again = S.beforePause;
+    say(t('resumed') + (again ? ' ' + again : ''));
+  } else {
+    S.beforePause = speechSynthesis.speaking ? S.lastSpoken : '';
+    S.paused = true; speechSynthesis.cancel(); updateHud();
+    say(t('paused'));
+  }
+}
+function repeatLast() {
+  if (!S.lastSpoken) { say(t('nothing_said')); return; }
+  const text = S.lastSpoken;
+  say(text);
+}
+function stopSpeaking() { speechSynthesis.cancel(); beep(330, 0.06, 0, 0.2); }
+function slower() { S.rate = Math.max(0.5, +(S.rate - 0.15).toFixed(2)); save('kannu.rate', S.rate); say(t('slower')); }
+function faster() { S.rate = Math.min(1.8, +(S.rate + 0.15).toFixed(2)); save('kannu.rate', S.rate); say(t('faster')); }
+
+/* ---------------- Job search on the internet ---------------- */
+function cleanJobQuery(s) {
+  return s.replace(/search|find|look(ing)? for|show( me)?|jobs?|vacanc(y|ies)|ജോലികൾ|ജോലി|ഒഴിവുകൾ|ഒഴിവ്|വേക്കൻസി|തിരയുക|തിരയൂ|തിരയ്|കണ്ടെത്തുക|നോക്കുക|വേണം|please|ദയവായി/g, ' ')
+          .replace(/\s+/g, ' ').trim();
+}
+function searchJobs(q) {
+  q = (q || '').trim();
+  if (!q) {                                   // no job named: ask, then listen
+    S.awaiting = 'jobs';
+    say(t('jobs_ask'));
+    afterSpeech(listen);
+    return;
+  }
+  const url = 'https://www.google.com/search?ibp=htl;jobs&q=' + encodeURIComponent(q + ' jobs');
+  let win = null;
+  try { win = window.open(url, '_blank', 'noopener'); } catch (e) {}
+  say(t('jobs_open')(q));
+  if (!win) afterSpeech(() => { location.href = url; });   // pop-up blocked: open in this tab
 }
 function chunk(text) {
   const parts = text.replace(/\s+/g, ' ').split(/(?<=[.!?।\n])\s+/);
@@ -654,6 +745,18 @@ function updateHud() {
   $('lang').textContent = S.lang === 'ml' ? 'മല' : 'EN';
   $('hint').textContent = t('hint');
   $('cross').style.display = S.mode === 'find' ? 'block' : 'none';
+  const b = t('btn');
+  const label = (id, icon, text) => { const el = $(id); el.innerHTML = `<span class="ic" aria-hidden="true">${icon}</span>${text}`; el.setAttribute('aria-label', text); };
+  const main = S.mode === 'read' ? ['📖', b.read] : S.mode === 'money' ? ['💵', b.money] : S.mode === 'calib' ? ['📏', b.calib] : ['👁', b.describe];
+  label('bMain', main[0], main[1]);
+  label('bMode', '🔄', b.mode);
+  label('bVoice', '🎤', b.voice);
+  label('bPlay', S.paused ? '▶' : '⏸', S.paused ? b.play : b.pause);
+  $('bPlay').setAttribute('aria-pressed', S.paused ? 'true' : 'false');
+  label('bRepeat', '🔁', b.repeat);
+  label('bSlow', '🐢', b.slow);
+  label('bFast', '🐇', b.fast);
+  label('bStop', '⏹', b.stop);
   document.documentElement.lang = S.lang;
 }
 function setMode(mode, quiet = false) {
@@ -707,7 +810,7 @@ function listen() {
   r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') say(t('mic_denied')); };
   r.onend = () => {
     S.listening = false; $('listen').style.display = 'none';
-    if (!got) { beep(440, 0.12, 0, 0.25); setStatus(t('no_hear')); }
+    if (!got) { S.awaiting = null; beep(440, 0.12, 0, 0.25); setStatus(t('no_hear')); }
   };
   setTimeout(() => { try { r.start(); } catch (e) { S.listening = false; $('listen').style.display = 'none'; } }, 250);
 }
@@ -722,12 +825,14 @@ function parseCommand(s) {
   if (has(/english|ഇംഗ്ലീഷ്|ഇംഗ്ലിഷ്/)) return () => setLang('en');
   if (has(/\bhelp\b|സഹായ/)) return () => say(t('help'));
   if (has(/calibrat|കാലിബ്ര|അളവ്/)) return () => setMode('calib');
-  if (has(/slow|പതുക്കെ|സാവധാന|മെല്ലെ/)) return () => { S.rate = Math.max(0.5, S.rate - 0.15); save('kannu.rate', S.rate); say(t('slower')); };
-  if (has(/fast|quick|വേഗ/)) return () => { S.rate = Math.min(1.8, S.rate + 0.15); save('kannu.rate', S.rate); say(t('faster')); };
-  if (has(/\bstop\b|pause|quiet|silent|നിർത്ത|മിണ്ടാ/)) return () => { S.paused = true; speechSynthesis.cancel(); updateHud(); say(t('paused')); };
-  if (has(/\bstart\b|resume|continue|തുടങ്ങ|തുടര/)) return () => { S.paused = false; updateHud(); say(t('resumed')); };
+  if (has(/\bjobs?\b|vacanc|ജോലി|ഒഴിവ|വേക്കൻസി/)) { const q = cleanJobQuery(s); return () => searchJobs(q); }
+  if (has(/repeat|again|say that|വീണ്ടും|ആവർത്ത|ഒന്നുകൂടി/)) return () => repeatLast();
+  if (has(/slow|പതുക്കെ|സാവധാന|മെല്ലെ/)) return () => slower();
+  if (has(/fast|quick|വേഗ/)) return () => faster();
+  if (has(/\bstop\b|pause|quiet|silent|നിർത്ത|മിണ്ടാ/)) return () => { if (!S.paused) pauseOrPlay(); else say(t('paused')); };
+  if (has(/\bstart\b|\bplay\b|resume|continue|തുടങ്ങ|തുടര/)) return () => { if (S.paused) pauseOrPlay(); else say(t('resumed')); };
   if (has(/money|note|currency|rupee|cash|പണം|നോട്ട്|രൂപ|കാശ്|പൈസ/)) return () => { setMode('money', true); checkMoney(); };
-  if (has(/\bread|വായിക്ക|വായന/)) return () => { setMode('read', true); readText(); };
+  if (has(/\bread|വായിക്ക|വായന|പേജ്/)) return () => { setMode('read', true); readText(); };
   if (has(/find|search|where|locate|look for|കണ്ടെത്ത|കണ്ടുപിടി|എവിടെ|തിരയ|തിരഞ്ഞ|തപ്പ്/)) {
     const cls = findClass(s);
     return () => { if (cls) setTarget(cls); else say(t('find_unknown')); };
@@ -740,6 +845,10 @@ function parseCommand(s) {
 }
 function handleCommand(alts) {
   setStatus('“' + alts[0] + '”');
+  if (S.awaiting === 'jobs') {
+    S.awaiting = null;
+    if (!/cancel|വേണ്ട|stop|നിർത്ത/.test(alts[0])) { searchJobs(cleanJobQuery(alts[0]) || alts[0]); return; }
+  }
   for (const s of alts) { const a = parseCommand(s); if (a) { a(); return; } }
   say(t('not_understood')(alts[0] || ''));
 }
@@ -762,15 +871,32 @@ app.addEventListener('pointerup', () => {
 app.addEventListener('pointercancel', () => clearTimeout(holdTimer));
 app.addEventListener('contextmenu', e => e.preventDefault());
 
-document.addEventListener('keydown', e => {   // laptop testing
-  if (!S.running) { if (e.code === 'Space' || e.key === 'Enter') start(); return; }
-  if (e.code === 'Space') { e.preventDefault(); primaryAction(); }
-  else if (e.key === 'n') nextMode();
-  else if (e.key === 'v') listen();
-  else if (e.key === 'l') setLang(S.lang === 'en' ? 'ml' : 'en');
-  else if (e.key === 'h') say(t('help'));
-  else if (e.key === 'c') setMode('calib');
+/* Keyboard shortcuts (laptops, Bluetooth keyboards, screen-reader users) */
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const onButton = e.target && e.target.tagName === 'BUTTON';
+  if (!S.running) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); start(); } return; }
+  if (onButton && (e.code === 'Space' || e.key === 'Enter')) return;   // let the focused button work
+  const k = e.key.toLowerCase();
+  const map = {
+    ' ': primaryAction, n: nextMode, v: listen, p: pauseOrPlay, r: repeatLast,
+    '-': slower, '_': slower, '+': faster, '=': faster, escape: stopSpeaking, s: stopSpeaking,
+    j: () => searchJobs(''), l: () => setLang(S.lang === 'en' ? 'ml' : 'en'),
+    h: () => say(t('help') + ' ' + t('keys_help')), '?': () => say(t('keys_help')), c: () => setMode('calib'),
+    '1': () => setMode('walk'), '2': () => setMode('find'), '3': () => setMode('read'), '4': () => setMode('money'),
+  };
+  const fn = map[k];
+  if (fn) { e.preventDefault(); fn(); }
 });
+
+/* Big on-screen buttons (also reachable by TalkBack / VoiceOver) */
+for (const [id, fn] of [['bMain', () => primaryAction()], ['bMode', () => nextMode()], ['bVoice', () => listen()],
+    ['bPlay', () => pauseOrPlay()], ['bRepeat', () => repeatLast()], ['bSlow', () => slower()],
+    ['bFast', () => faster()], ['bStop', () => stopSpeaking()]]) {
+  const el = $(id);
+  ['pointerdown', 'pointerup'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+  el.addEventListener('click', e => { e.stopPropagation(); if (!S.running) { start(); return; } vibrate(30); fn(); });
+}
 
 /* ---------------- Start: the whole screen is the start button ---------------- */
 let starting = false;
