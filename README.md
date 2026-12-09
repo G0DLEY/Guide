@@ -1,6 +1,6 @@
-# Kannu (കണ്ണ്): walking assistant for blind people
+# Kannu (കണ്ണ്) v2: walking assistant for blind people
 
-Kannu is a free web app that turns a phone camera into a guide for blind and low-vision people. It watches the path ahead and speaks through a Bluetooth headset, in **English or Malayalam**.
+Kannu is a free web app that turns a phone camera into a guide for blind and low-vision people. It watches the path ahead and speaks through a Bluetooth headset. It is made for **completely blind users**: **Malayalam by default** (English on request), short spoken phrases, clock directions, and the whole screen works as one big button.
 
 No app install, no account, no server. It runs fully in the phone's browser.
 
@@ -8,11 +8,21 @@ No app install, no account, no server. It runs fully in the phone's browser.
 
 | Mode | What it does |
 |---|---|
-| **Walk** | Warns about obstacles in your path with direction and distance in steps ("Chair slightly left, 3 steps"). Says "Stop!" and vibrates when something is very close. Also announces vehicles nearby. |
-| **Find** | Say "find bottle". Kannu beeps in your left or right ear depending on where the object is, and the beep gets higher as you point straight at it. |
-| **Read** | Reads printed text aloud (signboards, labels, papers). Malayalam text works when the language is set to Malayalam. |
-| **Money** | Identifies Indian rupee notes (₹10 to ₹2000) by reading the printed value. |
-| **Describe** | Tap anytime in Walk or Find mode to hear everything in front of you. |
+| **Walk (നടത്തം)** | Warns about obstacles in your path using clock direction and distance: "കസേര. നേരെ മുന്നിൽ. 1.5 മീറ്റർ." If something is very close it says "നിൽക്കൂ" (stop) and vibrates. It also announces nearby vehicles. |
+| **Find (തിരയൽ)** | Say "കുപ്പി കണ്ടെത്തുക" (find bottle). When the object is far, Kannu gives its clock direction and distance. When it is within reach, it **guides your hand**: "ഇടത്തേക്ക്… മുകളിലേക്ക്…" (left… up…), then "നിൽക്കൂ. കുപ്പി നേരെ മുന്നിൽ. 60 സെന്റിമീറ്റർ. കൈ നീട്ടുക" (stop, bottle straight ahead, 60 cm, reach out). A beep plays in the left or right ear and speeds up as you aim at the object. |
+| **Read (വായന)** | Reads printed Malayalam and English text aloud. |
+| **Money (പണം)** | Identifies Indian rupee notes (₹10 to ₹2000). |
+| **Describe** | Tap in Walk or Find mode to hear the four nearest things, each with clock direction and distance. |
+
+### Exact distance and direction
+- **Clock directions:** 12 o'clock = straight ahead (നേരെ മുന്നിൽ), then 10, 11, 1 and 2 o'clock (മണി ദിശയിൽ).
+- **Distance in metres and centimetres:** combines two methods:
+  1. how big the object looks compared with its real size
+  2. for things standing on the floor, the angle down to where the object touches the floor, using the phone's tilt sensor and the height the phone is held at
+
+  Readings are smoothed over several frames so the numbers don't jump.
+- **More reliable finding:** a more accurate detection model loads in the background for Find and Describe, and an object must be seen in two frames in a row before Kannu speaks about it.
+- **One-time calibration (done by a sighted helper):** say "അളവ് ശരിയാക്കുക" (or press `c` on a laptop). Have a person stand exactly 2 metres in front of the phone, hold the phone the way the blind user will, and tap. This corrects distances for that phone.
 
 ## Controls (made to be used without seeing the screen)
 
@@ -24,10 +34,14 @@ No app install, no account, no server. It runs fully in the phone's browser.
 | Find an object | — | — | "Find my phone" / "കുപ്പി കണ്ടെത്തുക" |
 | Language | — | — | "Malayalam" / "English" |
 | Pause / resume | — | — | "Stop" / "Start" |
-| Speech speed | — | — | "Slower" / "Faster" |
+| Speech speed | — | — | "പതുക്കെ" / "വേഗം" (slower / faster) |
+| Calibrate distance | — | — | "അളവ് ശരിയാക്കുക" |
 | Help | — | — | "Help" / "സഹായം" |
 
-Laptop testing keys: `Space` = tap, `n` = next mode, `v` = voice, `l` = language, `h` = help.
+Starting: tap **anywhere** on the screen.
+
+Laptop testing keys: `Space` = tap / start, `n` = next mode, `v` = voice, `l` = language, `h` = help, `c` = calibrate.
+To open in English, add `?lang=en` to the link.
 
 ## How to run it
 
@@ -57,7 +71,8 @@ To test on a laptop, run `python -m http.server 8000` in the folder and open `ht
 Kannu is a **helper, not a replacement** for a white cane or guide dog.
 
 - It only knows 80 object types. It does **not** detect steps, potholes, open drains, walls, doors, kerbs or wires.
-- Distances are estimates.
+- Distances are estimates (usually within about 20–30% after calibration). Clock directions cover only what the camera can see, roughly 10 to 2 o'clock.
+- It cannot find keys, wallets or other objects outside its 80 types yet.
 - Money detection reads printed numbers, so it can be wrong in poor light. Double-check important payments.
 - Voice commands need an internet connection (Chrome's speech recognition). Detection works offline once the page has loaded.
 - Best on Chrome for Android. On iPhone Safari, the headset buttons and voice commands are limited.

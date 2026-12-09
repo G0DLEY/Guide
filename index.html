@@ -1,53 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#000000">
-<meta name="description" content="Kannu - free camera-based walking assistant for blind people. Obstacle warnings, object finding, text reading and currency notes, spoken in English or Malayalam.">
-<title>Kannu - walking assistant</title>
+<meta name="description" content="Kannu (കണ്ണ്) - free camera walking assistant for blind people. Malayalam voice, obstacle warnings, object finding with hand guidance, text reading and rupee notes.">
+<title>കണ്ണ് - Kannu</title>
 <style>
   :root { --fg:#fff; --accent:#ffd400; --bg:#000; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
-    font-family:system-ui,-apple-system,"Noto Sans Malayalam","Segoe UI",sans-serif; overflow:hidden; }
+    font-family:"Noto Sans Malayalam",system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
   #app { position:fixed; inset:0; touch-action:none; user-select:none; -webkit-user-select:none; }
   video, #overlay { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   video { opacity:.85; }
-  #hud { position:absolute; left:0; right:0; bottom:0; padding:18px 18px calc(18px + env(safe-area-inset-bottom));
-    background:linear-gradient(transparent, rgba(0,0,0,.92) 35%); pointer-events:none; }
   #top { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center;
     padding:calc(12px + env(safe-area-inset-top)) 16px 12px; background:linear-gradient(rgba(0,0,0,.85), transparent); pointer-events:none; }
-  #mode { font-size:26px; font-weight:800; color:var(--accent); letter-spacing:.5px; }
+  #mode { font-size:26px; font-weight:800; color:var(--accent); }
   #lang { font-size:18px; font-weight:700; border:2px solid var(--fg); border-radius:8px; padding:2px 10px; }
-  #status { font-size:24px; font-weight:700; line-height:1.3; min-height:2.6em; }
-  #hint { margin-top:8px; font-size:14px; opacity:.75; line-height:1.4; }
+  #hud { position:absolute; left:0; right:0; bottom:0; padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+    background:linear-gradient(transparent, rgba(0,0,0,.92) 35%); pointer-events:none; }
+  #status { font-size:26px; font-weight:700; line-height:1.35; min-height:2.7em; }
+  #hint { margin-top:8px; font-size:14px; opacity:.75; line-height:1.45; }
+  #cross { position:absolute; top:50%; left:50%; width:22%; height:26%; transform:translate(-50%,-50%);
+    border:3px dashed rgba(255,212,0,.6); border-radius:14px; display:none; pointer-events:none; }
   #listen { position:absolute; top:50%; left:50%; width:140px; height:140px; margin:-70px 0 0 -70px; border-radius:50%;
     border:6px solid var(--accent); display:none; animation:pulse 1s infinite; pointer-events:none; }
   @keyframes pulse { 0%{transform:scale(.85);opacity:1} 100%{transform:scale(1.15);opacity:.3} }
   #start { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:18px; background:#000; text-align:center; padding:24px; z-index:5; }
-  #start h1 { font-size:64px; margin:0; color:var(--accent); }
-  #start p { font-size:20px; margin:0; max-width:520px; line-height:1.4; }
-  #startBtn { font-size:30px; font-weight:800; padding:28px 40px; border-radius:20px; border:0; background:var(--accent);
-    color:#000; width:min(90vw,460px); }
-  #startBtn small { display:block; font-size:22px; margin-top:6px; }
+    gap:22px; background:#000; text-align:center; padding:24px; z-index:5; cursor:pointer; }
+  #start h1 { font-size:88px; margin:0; color:var(--accent); line-height:1.1; }
+  #start .big { font-size:34px; font-weight:800; }
+  #start .small { font-size:18px; opacity:.8; max-width:520px; line-height:1.4; }
+  #start .ring { width:180px; height:180px; border-radius:50%; border:8px solid var(--accent); display:flex;
+    align-items:center; justify-content:center; font-size:34px; font-weight:800; color:var(--accent); }
 </style>
 </head>
 <body>
-<div id="app" role="application" aria-label="Kannu walking assistant. Tap to describe, double tap to change mode, press and hold to speak a command.">
+<div id="app" role="application" aria-label="കണ്ണ്. ഒരു തവണ തൊട്ടാൽ വിവരണം, രണ്ടു തവണ തൊട്ടാൽ മോഡ് മാറ്റം, അമർത്തിപ്പിടിച്ചാൽ സംസാരിക്കാം.">
   <video id="video" playsinline muted autoplay></video>
   <canvas id="overlay" aria-hidden="true"></canvas>
-  <div id="top"><div id="mode">KANNU</div><div id="lang">EN</div></div>
+  <div id="cross" aria-hidden="true"></div>
+  <div id="top"><div id="mode">കണ്ണ്</div><div id="lang">മല</div></div>
   <div id="listen" aria-hidden="true"></div>
   <div id="hud">
-    <div id="status" aria-live="assertive">Tap to start</div>
-    <div id="hint">Tap: describe / read &nbsp;•&nbsp; Double tap: next mode &nbsp;•&nbsp; Hold, shake or headset button: voice command</div>
+    <div id="status" aria-live="assertive"></div>
+    <div id="hint"></div>
   </div>
-  <div id="start">
+  <div id="start" role="button" tabindex="0" aria-label="കണ്ണ് തുടങ്ങാൻ സ്ക്രീനിൽ എവിടെയെങ്കിലും തൊടുക. Tap anywhere to start Kannu.">
     <h1>കണ്ണ്</h1>
-    <p>Kannu: your walking assistant. Connect your Bluetooth headset, then tap the button.</p>
-    <button id="startBtn" type="button">Start Kannu<small>തുടങ്ങുക</small></button>
+    <div class="ring">തൊടുക</div>
+    <div class="big">എവിടെയെങ്കിലും തൊടുക</div>
+    <div class="small">Tap anywhere to start. Connect the Bluetooth headset first.<br>ആദ്യം ബ്ലൂടൂത്ത് ഹെഡ്‌സെറ്റ് കണക്ട് ചെയ്യുക.</div>
   </div>
 </div>
 
@@ -57,36 +61,40 @@
 <script>
 "use strict";
 /* =====================================================================
-   Kannu v1 - camera walking assistant for blind people
-   Modes: walk (obstacle warnings), find (guide to an object),
-          read (read text aloud), money (identify rupee notes)
-   Controls: tap, double tap, press-and-hold, shake, headset buttons,
-             voice commands (English / Malayalam)
+   Kannu v2 - camera walking assistant for completely blind users
+   Malayalam first. Clock directions. Distance in metres / centimetres
+   (object size + ground angle from the phone's tilt sensor).
+   Find mode guides the hand to the object: ഇടത്തേക്ക് / വലത്തേക്ക് /
+   മുകളിലേക്ക് / താഴേക്ക് ... "കൈ നീട്ടുക".
    ===================================================================== */
 
 const $ = id => document.getElementById(id);
 const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
 
 function load(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
-function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function save(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
 
 const params = new URLSearchParams(location.search);
 if (params.get('calib')) save('kannu.calib', params.get('calib'));
+if (params.get('lang')) save('kannu.lang', params.get('lang'));
 
 const S = {
-  lang: load('kannu.lang', 'en'),
+  lang: load('kannu.lang', 'ml'),
   mode: 'walk',
   modes: ['walk', 'find', 'read', 'money'],
   running: false, paused: false, busy: false, ocrBusy: false, listening: false,
-  model: null, dets: [], detAt: 0, target: null,
+  model: null, modelHQ: null, dets: [], detAt: 0, target: null,
   rate: parseFloat(load('kannu.rate', '1')) || 1,
-  calib: parseFloat(load('kannu.calib', '1')) || 1,
-  last: {}, lastWarnAt: 0, clearSaid: true, lastSeenTarget: 0, lastBeep: 0,
+  calib: parseFloat(load('kannu.calib', '1')) || 1,       // size-based distance correction
+  camH: parseFloat(load('kannu.camh', '1.3')) || 1.3,     // phone height above the ground (metres)
+  pitch: null,                                            // phone tilt from sensor (beta, degrees)
+  smooth: {}, last: {}, lastWarnAt: 0, clearSaid: true,
+  lastSeenTarget: 0, lastBeep: 0, hitStreak: 0, pendKey: '', pendN: 0,
   audio: null, silent: null, ocr: null, ocrLangs: '',
 };
 
 /* ---------------- Objects: Malayalam names & real-world sizes ---------------- */
-const ML = { person:'ആൾ', bicycle:'സൈക്കിൾ', car:'കാർ', motorcycle:'ബൈക്ക്', airplane:'വിമാനം', bus:'ബസ്', train:'ട്രെയിൻ',
+const ML = { person:'ഒരാൾ', bicycle:'സൈക്കിൾ', car:'കാർ', motorcycle:'ബൈക്ക്', airplane:'വിമാനം', bus:'ബസ്', train:'ട്രെയിൻ',
   truck:'ലോറി', boat:'വള്ളം', 'traffic light':'ട്രാഫിക് ലൈറ്റ്', 'fire hydrant':'ഫയർ ഹൈഡ്രന്റ്', 'stop sign':'സ്റ്റോപ്പ് ബോർഡ്',
   'parking meter':'പാർക്കിംഗ് മീറ്റർ', bench:'ബെഞ്ച്', bird:'പക്ഷി', cat:'പൂച്ച', dog:'നായ', horse:'കുതിര', sheep:'ആട്',
   cow:'പശു', elephant:'ആന', bear:'കരടി', zebra:'സീബ്ര', giraffe:'ജിറാഫ്', backpack:'ബാഗ്', umbrella:'കുട',
@@ -115,6 +123,9 @@ const SIZE = { person:[1.65,'h'], bicycle:[1.0,'h'], car:[1.5,'h'], motorcycle:[
   bowl:[0.16,'w'], fork:[0.19,'h'], knife:[0.22,'h'], spoon:[0.17,'h'], banana:[0.2,'w'], apple:[0.08,'h'],
   orange:[0.08,'h'], toothbrush:[0.19,'h'], 'sports ball':[0.22,'h'], skateboard:[0.8,'w'], 'hair drier':[0.25,'h'] };
 
+/* objects that stand on the floor: distance can also be measured from the floor angle */
+const GROUND = new Set(['person','chair','couch','bed','dining table','bench','bicycle','motorcycle','car','bus','truck',
+  'dog','cat','cow','horse','sheep','potted plant','toilet','refrigerator','suitcase','fire hydrant','oven','parking meter']);
 const VEHICLES = new Set(['car','bus','truck','motorcycle','bicycle','train']);
 
 /* words the user may say -> object class */
@@ -124,94 +135,107 @@ const FIND_WORDS = (() => {
   for (const [c, n] of Object.entries(EN_NAME)) m[n.toLowerCase()] = c;
   Object.assign(m, { mobile:'cell phone', phone:'cell phone', 'മൊബൈൽ':'cell phone', 'ഫോൺ':'cell phone',
     bag:'backpack', 'school bag':'backpack', purse:'handbag', 'പേഴ്സ്':'handbag', table:'dining table', 'ടേബിൾ':'dining table',
-    sofa:'couch', television:'tv', 'ടിവി':'tv', fridge:'refrigerator', plant:'potted plant', ball:'sports ball',
-    man:'person', woman:'person', someone:'person', people:'person', 'മനുഷ്യൻ':'person', 'ആള്':'person',
-    bike:'motorcycle', 'scooter':'motorcycle', cycle:'bicycle', glass:'wine glass', mug:'cup', 'ചായക്കപ്പ്':'cup',
-    'പട്ടി':'dog', 'വെള്ളക്കുപ്പി':'bottle', 'water bottle':'bottle', 'lorry':'truck', 'കസേര':'chair', 'ലാപ്ടോപ്':'laptop' });
+    sofa:'couch', television:'tv', fridge:'refrigerator', plant:'potted plant', ball:'sports ball',
+    man:'person', woman:'person', someone:'person', people:'person', 'മനുഷ്യൻ':'person', 'ആള്':'person', 'ആൾ':'person', 'ആളെ':'person',
+    bike:'motorcycle', scooter:'motorcycle', 'സ്കൂട്ടർ':'motorcycle', cycle:'bicycle', glass:'wine glass', mug:'cup',
+    'പട്ടി':'dog', 'വെള്ളക്കുപ്പി':'bottle', 'water bottle':'bottle', 'കുപ്പിയ':'bottle', lorry:'truck',
+    'കസേരയ':'chair', 'ലാപ്ടോപ്':'laptop', 'പാത്രമ':'bowl', 'ബാഗ':'backpack', 'കപ്പ':'cup', 'ഗ്ലാസ':'wine glass',
+    'പുസ്തകമ':'book', 'റിമോട്ട':'remote', 'കത്രിക':'scissors', 'താക്കോൽ':'__keys', keys:'__keys', key:'__keys' });
   return Object.entries(m).sort((a, b) => b[0].length - a[0].length);
 })();
 
-/* ---------------- Language strings ---------------- */
+/* ---------------- Language strings (short words, Malayalam first) ---------------- */
 const T = {
+  ml: {
+    loading:'കണ്ണ് തുടങ്ങുന്നു. കാത്തിരിക്കുക.',
+    ready:'കണ്ണ് തയ്യാർ. നടത്തം മോഡ്. ഒരു തവണ തൊട്ടാൽ, മുന്നിലുള്ളത് പറയും. രണ്ടു തവണ തൊട്ടാൽ, മോഡ് മാറും. അമർത്തിപ്പിടിച്ചാൽ, സംസാരിക്കാം.',
+    help:'പറയാവുന്നത്: മുന്നിൽ എന്താണ്. കുപ്പി കണ്ടെത്തുക. വായിക്കുക. നോട്ട് നോക്കുക. നടത്തം. നിർത്തുക. തുടങ്ങുക. പതുക്കെ. വേഗം. ഇംഗ്ലീഷ്.',
+    walk:'നടത്തം മോഡ്. തടസ്സങ്ങൾ പറഞ്ഞുതരാം.',
+    find_none:'തിരയൽ മോഡ്. അമർത്തിപ്പിടിച്ച്, സാധനത്തിന്റെ പേര് പറയുക.',
+    find:n=>`${n} തിരയുന്നു. ഫോൺ കൈയിൽ പിടിച്ച്, പതുക്കെ തിരിക്കുക.`,
+    read:'വായന മോഡ്. എഴുത്ത് ക്യാമറയ്ക്ക് മുന്നിൽ പിടിച്ച്, തൊടുക.',
+    money:'പണം മോഡ്. നോട്ട് നിവർത്തി, ക്യാമറയ്ക്ക് മുന്നിൽ പിടിച്ച്, തൊടുക.',
+    calib:'അളവ് ശരിയാക്കൽ. ഒരാളെ കൃത്യം രണ്ട് മീറ്റർ അകലെ നിർത്തുക. ഫോൺ സാധാരണ പോലെ പിടിച്ച്, തൊടുക.',
+    cal_done:'അളവ് ശരിയാക്കി.',
+    cal_none:'ആളെ കാണുന്നില്ല. വീണ്ടും ശ്രമിക്കുക.',
+    no_hear:'ഒന്നും കേട്ടില്ല.',
+    not_understood:s=>`മനസ്സിലായില്ല. സഹായം എന്ന് പറയുക.`,
+    find_unknown:'ആ സാധനം അറിയില്ല. കുപ്പി, കപ്പ്, കസേര, ഫോൺ, ബാഗ്, പുസ്തകം, എന്നിവ പറയാം.',
+    keys:'ക്ഷമിക്കണം. താക്കോൽ കണ്ടെത്താൻ ഇപ്പോൾ കഴിയില്ല.',
+    paused:'നിർത്തി. തുടരാൻ, രണ്ടു തവണ തൊടുക.',
+    resumed:'തുടരുന്നു.',
+    lang_set:'മലയാളം.',
+    nothing:'ഒന്നും കാണുന്നില്ല. പതുക്കെ തിരിയുക.',
+    see:'', sep:'. ',
+    more:n=>`കൂടാതെ, ${n} എണ്ണം.`,
+    obj:(name,dir,dist)=>`${name}. ${dir}. ${dist}.`,
+    stop:(name,dir,side)=>`നിൽക്കൂ. ${name}, ${dir}, വളരെ അടുത്ത്. ${side} മാറുക.`,
+    side:['ഇടത്തേക്ക്','വലത്തേക്ക്'],
+    clock:c=> c === 12 ? 'നേരെ മുന്നിൽ' : `${c} മണി ദിശയിൽ`,
+    m:v=>`${v} മീറ്റർ`, cm:v=>`${v} സെന്റിമീറ്റർ`,
+    move:{ left:'ഇടത്തേക്ക്', right:'വലത്തേക്ക്', up:'മുകളിലേക്ക്', down:'താഴേക്ക്' },
+    reach:(n,dist)=>`നിൽക്കൂ. ${n} നേരെ മുന്നിൽ. ${dist}. ഫോണിന്റെ നേരെ, കൈ നീട്ടുക.`,
+    clear:'വഴി തടസ്സമില്ല.',
+    looking:'കാണുന്നില്ല. പതുക്കെ തിരിയുക.',
+    reading:'വായിക്കുന്നു.',
+    read_fail:'വായിക്കാൻ പറ്റിയില്ല. ഫോൺ അനക്കാതെ, നല്ല വെളിച്ചത്തിൽ, വീണ്ടും തൊടുക.',
+    money_check:'നോട്ട് നോക്കുന്നു.',
+    money_res:n=>`${n} രൂപ നോട്ട്.`,
+    money_fail:'നോട്ട് മനസ്സിലായില്ല. മറിച്ചുപിടിച്ച്, വീണ്ടും തൊടുക.',
+    cam_err:'ക്യാമറ തുറക്കുന്നില്ല. ക്യാമറ അനുമതി നൽകുക.',
+    no_sr:'ഈ ബ്രൗസറിൽ ശബ്ദ നിർദ്ദേശം ഇല്ല. ക്രോം ഉപയോഗിക്കുക.',
+    mic_denied:'മൈക്ക് അനുമതി ഇല്ല.',
+    wait:'തയ്യാറാകുന്നു. കാത്തിരിക്കുക.',
+    slower:'പതുക്കെ പറയാം.', faster:'വേഗത്തിൽ പറയാം.',
+    modeNames:{ walk:'നടത്തം', find:'തിരയൽ', read:'വായന', money:'പണം', calib:'അളവ്' },
+    hint:'ഒരു തവണ തൊടുക: വിവരണം / വായന • രണ്ടു തവണ: മോഡ് മാറ്റം • അമർത്തിപ്പിടിക്കുക / കുലുക്കുക / ഹെഡ്‌സെറ്റ് ബട്ടൺ: സംസാരിക്കുക',
+  },
   en: {
-    loading:'Starting Kannu. Loading the camera and vision model. Please wait.',
-    ready:'Kannu is ready. Walking mode. Tap once to hear what is in front of you. Double tap to change mode. Press and hold, shake the phone, or press the headset button to give a voice command.',
-    help:'You can say: what is in front. Find bottle. Read. Check money. Walking mode. Stop. Start. Malayalam. Slower. Faster. Tap to describe or read. Double tap to change mode. Press and hold to speak.',
+    loading:'Starting Kannu. Please wait.',
+    ready:'Kannu is ready. Walking mode. Tap once, to hear what is in front. Double tap, to change mode. Press and hold, to speak.',
+    help:'You can say: what is in front. Find bottle. Read. Check money. Walking mode. Stop. Start. Slower. Faster. Malayalam.',
     walk:'Walking mode. I will warn you about obstacles.',
-    find_none:'Find mode. Press and hold, then say the name of the object.',
-    find:n=>`Finding ${n}. Move the phone slowly left and right.`,
-    read:'Reading mode. Hold the text about 25 centimetres from the camera and tap.',
-    money:'Money mode. Hold one note flat in front of the camera and tap.',
+    find_none:'Find mode. Press and hold, then say the object name.',
+    find:n=>`Finding ${n}. Hold the phone in your hand, and turn slowly.`,
+    read:'Reading mode. Hold the text in front of the camera, and tap.',
+    money:'Money mode. Hold the note flat in front of the camera, and tap.',
+    calib:'Calibration. Ask a person to stand exactly 2 metres away. Hold the phone as usual, and tap.',
+    cal_done:'Calibration done.',
+    cal_none:'I cannot see a person. Try again.',
     no_hear:"I didn't hear anything.",
-    not_understood:s=>`Sorry, I did not understand: ${s}. Say help for commands.`,
-    find_unknown:"I don't know that object. Try bottle, cup, chair, phone, bag, book, or person.",
-    paused:'Paused. Say start, or double tap, to continue.',
+    not_understood:s=>`Sorry, I did not understand. Say help.`,
+    find_unknown:"I don't know that object. Try bottle, cup, chair, phone, bag, or book.",
+    keys:'Sorry, I cannot find keys yet.',
+    paused:'Paused. Double tap to continue.',
     resumed:'Resumed.',
-    lang_set:'English selected.',
-    nothing:"I don't see any objects I know. Turn slowly.",
-    see:'I see: ', sep:'. ',
+    lang_set:'English.',
+    nothing:'Nothing found. Turn slowly.',
+    see:'', sep:'. ',
     more:n=>`And ${n} more.`,
-    obj:(name,dir,st)=>`${name} ${dir}, ${st} ${st === 1 ? 'step' : 'steps'}`,
-    stop:(name,dir,side)=>`Stop. ${name} ${dir}, very close. Move ${side}.`,
+    obj:(name,dir,dist)=>`${name}. ${dir}. ${dist}.`,
+    stop:(name,dir,side)=>`Stop. ${name}, ${dir}, very close. Move ${side}.`,
     side:['left','right'],
-    dirs:['on your left','slightly left','straight ahead','slightly right','on your right'],
-    clear:'Path looks clear.',
-    looking:'Still looking. Turn slowly.',
-    reach:n=>`${n} is right in front of you, within reach.`,
+    clock:c=> c === 12 ? 'Straight ahead' : `At ${c} o'clock`,
+    m:v=>`${v} ${v === 1 ? 'metre' : 'metres'}`, cm:v=>`${v} centimetres`,
+    move:{ left:'Left', right:'Right', up:'Up', down:'Down' },
+    reach:(n,dist)=>`Stop. ${n} straight ahead. ${dist}. Reach out, in line with the phone.`,
+    clear:'Path is clear.',
+    looking:'Not found yet. Turn slowly.',
     reading:'Reading.',
-    read_fail:'I could not read clearly. Hold the phone steady, about 25 centimetres away, in good light.',
+    read_fail:'I could not read it. Hold the phone still, in good light, and tap again.',
     money_check:'Checking the note.',
-    money_res:n=>`This looks like a ${n} rupee note.`,
-    money_fail:'I could not identify the note. Turn it over, hold it flat, and tap again.',
-    cam_err:'I cannot open the camera. Please allow camera permission and reload the page.',
+    money_res:n=>`${n} rupee note.`,
+    money_fail:'I could not identify the note. Turn it over, and tap again.',
+    cam_err:'I cannot open the camera. Please allow camera permission.',
     no_sr:'Voice commands do not work in this browser. Please use Chrome.',
-    mic_denied:'Microphone permission is blocked. Please allow it for voice commands.',
-    ml_missing:'Malayalam voice is not installed. In phone settings, install the Malayalam voice for Google Text to speech.',
+    mic_denied:'Microphone permission is blocked.',
     wait:'Still loading. Please wait.',
     slower:'Speaking slower.', faster:'Speaking faster.',
-    modeNames:{ walk:'WALK', find:'FIND', read:'READ', money:'MONEY' },
+    modeNames:{ walk:'WALK', find:'FIND', read:'READ', money:'MONEY', calib:'CALIBRATE' },
     hint:'Tap: describe / read • Double tap: next mode • Hold, shake or headset button: voice command',
-  },
-  ml: {
-    loading:'കണ്ണ് തുടങ്ങുന്നു. ദയവായി കാത്തിരിക്കുക.',
-    ready:'കണ്ണ് തയ്യാറാണ്. നടത്ത മോഡ്. മുന്നിൽ എന്താണെന്ന് അറിയാൻ ഒരു തവണ തൊടുക. മോഡ് മാറ്റാൻ രണ്ടു തവണ തൊടുക. ശബ്ദ നിർദ്ദേശം നൽകാൻ അമർത്തിപ്പിടിക്കുക, ഫോൺ കുലുക്കുക, അല്ലെങ്കിൽ ഹെഡ്‌സെറ്റ് ബട്ടൺ അമർത്തുക.',
-    help:'ഇങ്ങനെ പറയാം: മുന്നിൽ എന്താണ്. കുപ്പി കണ്ടെത്തുക. വായിക്കുക. നോട്ട് നോക്കുക. നടത്തം. നിർത്തുക. തുടങ്ങുക. ഇംഗ്ലീഷ്. പതുക്കെ. വേഗം. ഒരു തവണ തൊട്ടാൽ വിവരണം. രണ്ടു തവണ തൊട്ടാൽ മോഡ് മാറും. അമർത്തിപ്പിടിച്ചാൽ സംസാരിക്കാം.',
-    walk:'നടത്ത മോഡ്. വഴിയിലെ തടസ്സങ്ങൾ ഞാൻ പറഞ്ഞുതരാം.',
-    find_none:'തിരയൽ മോഡ്. അമർത്തിപ്പിടിച്ച് സാധനത്തിന്റെ പേര് പറയുക.',
-    find:n=>`${n} തിരയുന്നു. ഫോൺ പതുക്കെ ഇടത്തും വലത്തും തിരിക്കുക.`,
-    read:'വായന മോഡ്. എഴുത്ത് ക്യാമറയിൽ നിന്ന് ഏകദേശം 25 സെന്റിമീറ്റർ അകലെ പിടിച്ച് തൊടുക.',
-    money:'പണം മോഡ്. ഒരു നോട്ട് ക്യാമറയ്ക്ക് മുന്നിൽ നിവർത്തിപ്പിടിച്ച് തൊടുക.',
-    no_hear:'ഒന്നും കേട്ടില്ല.',
-    not_understood:s=>`ക്ഷമിക്കണം, ${s} മനസ്സിലായില്ല. സഹായം എന്ന് പറയുക.`,
-    find_unknown:'ആ സാധനം എനിക്ക് അറിയില്ല. കുപ്പി, കപ്പ്, കസേര, ഫോൺ, ബാഗ്, പുസ്തകം, ആൾ എന്നിവ പറഞ്ഞുനോക്കൂ.',
-    paused:'നിർത്തി. തുടരാൻ തുടങ്ങുക എന്ന് പറയുക, അല്ലെങ്കിൽ രണ്ടു തവണ തൊടുക.',
-    resumed:'തുടരുന്നു.',
-    lang_set:'മലയാളം തിരഞ്ഞെടുത്തു.',
-    nothing:'എനിക്ക് അറിയാവുന്ന ഒന്നും കാണുന്നില്ല. പതുക്കെ തിരിയുക.',
-    see:'മുന്നിൽ: ', sep:'. ',
-    more:n=>`കൂടാതെ ${n} എണ്ണം കൂടി.`,
-    obj:(name,dir,st)=>`${name} ${dir}, ${st} ചുവട് അകലെ`,
-    stop:(name,dir,side)=>`നിൽക്കൂ. ${name} ${dir}, വളരെ അടുത്ത്. ${side} മാറുക.`,
-    side:['ഇടത്തേക്ക്','വലത്തേക്ക്'],
-    dirs:['ഇടതുവശത്ത്','അല്പം ഇടത്ത്','നേരെ മുന്നിൽ','അല്പം വലത്ത്','വലതുവശത്ത്'],
-    clear:'മുന്നിൽ തടസ്സമില്ല.',
-    looking:'ഇപ്പോഴും തിരയുന്നു. പതുക്കെ തിരിയുക.',
-    reach:n=>`${n} തൊട്ടുമുന്നിലുണ്ട്, കൈയെത്തും ദൂരത്ത്.`,
-    reading:'വായിക്കുന്നു.',
-    read_fail:'വ്യക്തമായി വായിക്കാൻ കഴിഞ്ഞില്ല. ഫോൺ അനങ്ങാതെ, നല്ല വെളിച്ചത്തിൽ, ഏകദേശം 25 സെന്റിമീറ്റർ അകലെ പിടിക്കുക.',
-    money_check:'നോട്ട് നോക്കുന്നു.',
-    money_res:n=>`ഇത് ${n} രൂപ നോട്ട് ആണെന്ന് തോന്നുന്നു.`,
-    money_fail:'നോട്ട് തിരിച്ചറിയാൻ കഴിഞ്ഞില്ല. മറിച്ചുപിടിച്ച് വീണ്ടും തൊടുക.',
-    cam_err:'ക്യാമറ തുറക്കാൻ കഴിയുന്നില്ല. ക്യാമറ അനുമതി നൽകി പേജ് വീണ്ടും തുറക്കുക.',
-    no_sr:'ഈ ബ്രൗസറിൽ ശബ്ദ നിർദ്ദേശങ്ങൾ പ്രവർത്തിക്കില്ല. Chrome ഉപയോഗിക്കുക.',
-    mic_denied:'മൈക്രോഫോൺ അനുമതി ഇല്ല. ശബ്ദ നിർദ്ദേശങ്ങൾക്കായി അനുമതി നൽകുക.',
-    ml_missing:'Malayalam voice is not installed. In phone settings, install the Malayalam voice for Google Text to speech.',
-    wait:'ഇപ്പോഴും തയ്യാറാകുന്നു. കാത്തിരിക്കുക.',
-    slower:'പതുക്കെ സംസാരിക്കാം.', faster:'വേഗത്തിൽ സംസാരിക്കാം.',
-    modeNames:{ walk:'നടത്തം', find:'തിരയൽ', read:'വായന', money:'പണം' },
-    hint:'ഒരു തവണ തൊടുക: വിവരണം / വായന • രണ്ടു തവണ: മോഡ് മാറ്റം • അമർത്തിപ്പിടിക്കുക / കുലുക്കുക / ഹെഡ്‌സെറ്റ് ബട്ടൺ: ശബ്ദ നിർദ്ദേശം',
   }
 };
+const ML_MISSING = 'Malayalam voice is not installed on this phone. Open Settings, Text to speech, Google, and install the Malayalam voice.';
 const t = k => T[S.lang][k];
 const objName = c => S.lang === 'ml' ? (ML[c] || c) : (EN_NAME[c] || c);
 
@@ -229,7 +253,6 @@ function pickVoice(lang) {
   return null;
 }
 const hasMalayalam = s => /[ഀ-ൿ]/.test(s);
-
 function setStatus(text) { $('status').textContent = text; }
 
 /* priority: 'low' = skip if already talking; 'normal' / 'urgent' = interrupt */
@@ -245,7 +268,7 @@ function chunk(text) {
   const parts = text.replace(/\s+/g, ' ').split(/(?<=[.!?।\n])\s+/);
   const out = []; let cur = '';
   for (const p of parts) {
-    if ((cur + ' ' + p).length > 180 && cur) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p;
+    if ((cur + ' ' + p).length > 160 && cur) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p;
   }
   if (cur) out.push(cur);
   return out;
@@ -262,6 +285,15 @@ function speakChunks(list) {
   }
 }
 
+/* ---------------- Distance & direction words ---------------- */
+function distText(m) {
+  if (m < 1) return t('cm')(Math.max(10, Math.round(m * 10) * 10));
+  if (m < 5) { const v = Math.round(m * 2) / 2; return t('m')(Number.isInteger(v) ? v : v.toFixed(1)); }
+  return t('m')(Math.round(m));
+}
+function clockOf(cx) { return cx < 0.15 ? 10 : cx < 0.38 ? 11 : cx <= 0.62 ? 12 : cx <= 0.85 ? 1 : 2; }
+const dirText = o => t('clock')(o.clock);
+
 /* ---------------- Sounds & vibration ---------------- */
 function ac() {
   if (!S.audio) { const C = window.AudioContext || window.webkitAudioContext; if (C) S.audio = new C(); }
@@ -274,10 +306,10 @@ function beep(freq = 880, dur = 0.08, pan = 0, vol = 0.25) {
   const o = a.createOscillator(), g = a.createGain();
   o.frequency.value = freq; g.gain.value = vol;
   g.gain.setTargetAtTime(0, a.currentTime + dur * 0.6, dur / 4);
-  let node = o.connect(g);
-  if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); node = g.connect(p); }
-  else node = g;
-  node.connect(a.destination);
+  o.connect(g);
+  let out = g;
+  if (a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); out = p; }
+  out.connect(a.destination);
   o.start(); o.stop(a.currentTime + dur + 0.05);
 }
 const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
@@ -299,7 +331,7 @@ function setupHeadsetButtons() {
   el.play().catch(() => {});
   if (!('mediaSession' in navigator)) return;
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Kannu', artist: 'Walking assistant' });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'കണ്ണ് Kannu', artist: 'Walking assistant' });
     const keepPlaying = () => { el.play().catch(() => {}); navigator.mediaSession.playbackState = 'playing'; };
     const on = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, () => { keepPlaying(); fn(); }); } catch (e) {} };
     on('play', listen);
@@ -310,7 +342,17 @@ function setupHeadsetButtons() {
   } catch (e) { console.warn(e); }
 }
 
-/* ---------------- Camera & model ---------------- */
+/* ---------------- Sensors ---------------- */
+let lastShake = 0;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a) return;
+  const mag = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2);
+  const now = performance.now();
+  if (Math.abs(mag - 9.8) > 16 && now - lastShake > 2000) { lastShake = now; listen(); }
+}
+function onOrientation(e) { if (typeof e.beta === 'number') S.pitch = e.beta; }
+
+/* ---------------- Camera & models ---------------- */
 async function startCamera() {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
@@ -320,30 +362,47 @@ async function startCamera() {
   await new Promise(r => { if (video.readyState >= 1) r(); else video.onloadedmetadata = r; });
   await video.play();
 }
-
 let wakeLock = null;
-async function keepAwake() {
-  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
-}
+async function keepAwake() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.running) keepAwake(); });
 
-/* ---------------- Geometry: distance & direction ---------------- */
-function analyze(det) {
+/* ---------------- Geometry ---------------- */
+function focalPx() { return Math.max(video.videoWidth, video.videoHeight) * 0.78; } // ~65° on the long side
+
+function sizeDistance(det) {                           // from how big the object looks
+  const [, , w, h] = det.bbox;
+  const [real, axis] = SIZE[det.class] || [0.5, 'h'];
+  return real * focalPx() / Math.max(1, axis === 'w' ? w : h);
+}
+function groundDistance(det) {                         // from the angle down to where it touches the floor
+  if (S.pitch === null || !GROUND.has(det.class)) return null;
+  const W = video.videoWidth, H = video.videoHeight;
+  if (W > H || Math.abs(S.pitch) < 20) return null;    // needs portrait, phone roughly upright
+  const [, y, , h] = det.bbox, yb = y + h;
+  if (yb > H * 0.97) return null;                      // bottom is cut off
+  const below = (90 - S.pitch) + Math.atan((yb - H / 2) / focalPx()) * 180 / Math.PI;
+  if (below < 3 || below > 85) return null;
+  return S.camH / Math.tan(below * Math.PI / 180);
+}
+
+function analyze(det, now) {
   const W = video.videoWidth, H = video.videoHeight;
   const [x, y, w, h] = det.bbox;
-  const cx = (x + w / 2) / W;
-  const [real, axis] = SIZE[det.class] || [0.5, 'h'];
-  const focal = Math.max(W, H) * 0.78;              // ~65 degree field of view on the long side
-  const px = Math.max(1, axis === 'w' ? w : h);
-  let m = real * focal / px * S.calib;
+  const cx = (x + w / 2) / W, cy = (y + h / 2) / H;
+  let m = sizeDistance(det) * S.calib;
+  const g = groundDistance(det);
+  if (g) { const r = g / m; if (r > 0.5 && r < 2) m = Math.sqrt(m * g); }
   const area = (w * h) / (W * H);
-  if (area > 0.5) m = Math.min(m, 0.6);              // fills the screen = very close
-  else if (area > 0.3) m = Math.min(m, 1.0);
-  m = Math.max(0.3, Math.min(m, 25));
+  if (area > 0.5) m = Math.min(m, 0.5); else if (area > 0.3) m = Math.min(m, 0.9);
+  m = Math.max(0.2, Math.min(m, 25));
+  const clock = clockOf(cx);
+  const key = det.class + clock;                        // smooth jumpy estimates over a few frames
+  const prev = S.smooth[key];
+  if (prev && now - prev.t < 1500) m = prev.m * 0.6 + m * 0.4;
+  S.smooth[key] = { m, t: now };
   const pos = cx < 0.2 ? 0 : cx < 0.4 ? 1 : cx <= 0.6 ? 2 : cx <= 0.8 ? 3 : 4;
-  return { cls: det.class, score: det.score, m, pos, cx, bbox: det.bbox };
+  return { cls: det.class, score: det.score, m, pos, clock, cx, cy, bbox: det.bbox };
 }
-const steps = m => Math.max(1, Math.round(m / 0.75));
 
 /* ---------------- Drawing for sighted helpers ---------------- */
 function draw(objs) {
@@ -360,16 +419,18 @@ function draw(objs) {
     const col = o.m < 1.2 ? '#ff3b30' : (S.mode === 'find' && o.cls === S.target) ? '#34c759' : '#ffd400';
     octx.strokeStyle = col; octx.fillStyle = col;
     octx.strokeRect(ox + x * sc, oy + y * sc, w * sc, h * sc);
-    octx.fillText(`${objName(o.cls)} ${o.m.toFixed(1)}m`, ox + x * sc + 4, oy + y * sc + 20);
+    octx.fillText(`${objName(o.cls)} ${o.m < 1 ? Math.round(o.m * 100) + 'cm' : o.m.toFixed(1) + 'm'} (${o.clock})`, ox + x * sc + 4, oy + y * sc + 20);
   }
 }
 
-/* ---------------- Detection loop ---------------- */
-async function detectNow() {
-  if (!S.model || video.readyState < 2) return [];
-  const raw = await S.model.detect(video, 15, 0.45);
-  const objs = raw.map(analyze);
-  S.dets = objs; S.detAt = performance.now();
+/* ---------------- Detection ---------------- */
+async function detectNow(hq = false) {
+  const model = (hq && S.modelHQ) || S.model;
+  if (!model || video.readyState < 2) return [];
+  const raw = await model.detect(video, 20, hq ? 0.35 : 0.45);
+  const now = performance.now();
+  const objs = raw.map(d => analyze(d, now));
+  S.dets = objs; S.detAt = now;
   draw(objs);
   return objs;
 }
@@ -380,37 +441,36 @@ async function loop() {
   if (active && S.model && !S.busy && !S.ocrBusy) {
     S.busy = true;
     try {
-      const objs = await detectNow();
+      const objs = await detectNow(S.mode === 'find');
       if (S.mode === 'walk') walkTick(objs); else findTick(objs);
     } catch (e) { console.error(e); }
     S.busy = false;
   } else if (!active) {
     octx.clearRect(0, 0, overlay.width, overlay.height);
   }
-  setTimeout(loop, 220);
+  setTimeout(loop, S.mode === 'find' ? 120 : 220);
 }
 
 /* ---------------- Walk mode ---------------- */
 function walkTick(objs) {
   const now = performance.now();
-  const sure = objs.filter(o => o.score >= 0.5);
+  const sure = objs.filter(o => o.score >= 0.55);
   const inPath = sure.filter(o => o.pos >= 1 && o.pos <= 3 && o.m < 3.5).sort((a, b) => a.m - b.m);
-  const d = t('dirs');
 
   if (inPath.length) {
     const o = inPath[0];
     const prev = S.last[o.cls] || { t: 0, m: 99 };
     S.clearSaid = false; S.lastWarnAt = now;
     if (o.m < 1.2) {
-      if (now - prev.t > 2500) {
+      if (now - prev.t > 3000) {
         const side = t('side')[o.cx < 0.5 ? 1 : 0];
-        vibrate([200, 80, 200]);
-        beep(1200, 0.12, (o.cx - 0.5) * 2, 0.35);
-        say(t('stop')(objName(o.cls), d[o.pos], side), 'urgent');
+        vibrate([250, 100, 250]);
+        beep(1200, 0.15, (o.cx - 0.5) * 2, 0.35);
+        say(t('stop')(objName(o.cls), dirText(o), side), 'urgent');
         S.last[o.cls] = { t: now, m: o.m };
       }
-    } else if (now - prev.t > 5000 || prev.m - o.m > 1) {
-      if (say(t('obj')(objName(o.cls), d[o.pos], steps(o.m)), 'low')) {
+    } else if (now - prev.t > 6000 || prev.m - o.m > 1) {
+      if (say(t('obj')(objName(o.cls), dirText(o), distText(o.m)), 'low')) {
         beep(660, 0.05, (o.cx - 0.5) * 2, 0.15);
         S.last[o.cls] = { t: now, m: o.m };
       }
@@ -418,59 +478,107 @@ function walkTick(objs) {
     return;
   }
 
-  // moving vehicles anywhere in view
   const veh = sure.filter(o => VEHICLES.has(o.cls) && o.m < 8).sort((a, b) => a.m - b.m)[0];
   if (veh) {
     const prev = S.last[veh.cls] || { t: 0, m: 99 };
-    if (now - prev.t > 6000 || prev.m - veh.m > 2) {
-      if (say(t('obj')(objName(veh.cls), d[veh.pos], steps(veh.m)), 'low')) S.last[veh.cls] = { t: now, m: veh.m };
+    if (now - prev.t > 7000 || prev.m - veh.m > 2) {
+      if (say(t('obj')(objName(veh.cls), dirText(veh), distText(veh.m)), 'low')) S.last[veh.cls] = { t: now, m: veh.m };
     }
     S.lastWarnAt = now;
     return;
   }
 
-  if (!S.clearSaid && now - S.lastWarnAt > 4000) {
+  if (!S.clearSaid && now - S.lastWarnAt > 5000) {
     if (say(t('clear'), 'low')) S.clearSaid = true;
   }
 }
 
-/* ---------------- Find mode ---------------- */
+/* ---------------- Find mode with hand guidance ---------------- */
 function findTick(objs) {
   if (!S.target) return;
   const now = performance.now();
-  const hit = objs.filter(o => o.cls === S.target).sort((a, b) => b.score - a.score)[0];
+  const hit = objs.filter(o => o.cls === S.target && o.score >= 0.4).sort((a, b) => b.score - a.score)[0];
+  S.hitStreak = hit ? S.hitStreak + 1 : 0;
   const name = objName(S.target);
-  if (hit) {
+
+  if (hit && S.hitStreak >= 2) {                       // seen in 2 frames in a row = trustworthy
     S.lastSeenTarget = now;
-    const centred = 1 - Math.min(1, Math.abs(hit.cx - 0.5) * 2);
-    if (now - S.lastBeep > 350) { beep(500 + centred * 700, 0.05, (hit.cx - 0.5) * 2, 0.2); S.lastBeep = now; }
-    const prev = S.last['find'] || { t: 0, pos: -1 };
-    if (now - prev.t > 3000 || prev.pos !== hit.pos) {
-      const msg = hit.m < 0.7 && hit.pos === 2 ? t('reach')(name) : t('obj')(name, t('dirs')[hit.pos], steps(hit.m));
-      if (say(msg, prev.pos !== hit.pos ? 'normal' : 'low')) S.last['find'] = { t: now, pos: hit.pos };
+    const dx = hit.cx - 0.5, dy = hit.cy - 0.5;
+    const off = Math.min(1, Math.hypot(dx, dy) * 2);
+    const centred = Math.abs(dx) < 0.11 && Math.abs(dy) < 0.13;
+
+    // Sound guide: beep in the ear of the side the object is on; faster and higher when centred
+    if (now - S.lastBeep > (centred ? 140 : 180 + off * 500)) {
+      beep(centred ? 1320 : 1000 - off * 500, 0.05, dx * 2.2, 0.22);
+      S.lastBeep = now;
+    }
+
+    let key, msg, every;
+    if (hit.m > 1.5) {                                  // far: walk towards it using clock direction
+      key = 'far' + hit.clock; every = 4000;
+      msg = t('obj')(name, dirText(hit), distText(hit.m));
+    } else if (centred) {                               // close and centred: reach out
+      key = 'reach'; every = 4500;
+      msg = t('reach')(name, distText(hit.m));
+    } else {                                            // close: guide the phone (and hand) onto it
+      const dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      key = 'g' + dir; every = 2200;
+      msg = t('move')[dir];
+    }
+
+    // only act when the instruction is stable for 2 frames (stops flickering left/up/left)
+    if (key === S.pendKey) S.pendN++; else { S.pendKey = key; S.pendN = 1; }
+    const prev = S.last.find || { t: 0, key: '' };
+    if (S.pendN >= 2 && (key !== prev.key || now - prev.t > every)) {
+      if (key === 'reach') vibrate([120, 60, 120]);
+      if (say(msg, key !== prev.key ? 'normal' : 'low')) S.last.find = { t: now, key };
     }
   } else if (now - S.lastSeenTarget > 7000) {
-    const prev = S.last['looking'] || { t: 0 };
-    if (now - prev.t > 8000 && say(t('looking'), 'low')) S.last['looking'] = { t: now };
+    const prev = S.last.looking || { t: 0 };
+    if (now - prev.t > 9000 && say(t('looking'), 'low')) S.last.looking = { t: now };
   }
 }
 
 /* ---------------- Describe scene ---------------- */
 async function describe() {
   if (!S.model) { say(t('wait')); return; }
-  let objs = S.dets;
-  if (performance.now() - S.detAt > 600 || S.mode === 'read' || S.mode === 'money') {
-    while (S.busy) await new Promise(r => setTimeout(r, 50));
-    S.busy = true;
-    try { objs = await detectNow(); } finally { S.busy = false; }
-  }
+  while (S.busy) await new Promise(r => setTimeout(r, 40));
+  S.busy = true;
+  let objs = [];
+  try { objs = await detectNow(true); } finally { S.busy = false; }
   const list = objs.filter(o => o.score >= 0.5).sort((a, b) => a.m - b.m);
   if (!list.length) { say(t('nothing')); return; }
-  const d = t('dirs');
-  const top = list.slice(0, 5).map(o => t('obj')(objName(o.cls), d[o.pos], steps(o.m)));
-  let text = t('see') + top.join(t('sep')) + '.';
-  if (list.length > 5) text += ' ' + t('more')(list.length - 5);
+  const top = list.slice(0, 4).map(o => t('obj')(objName(o.cls), dirText(o), distText(o.m)));
+  let text = t('see') + top.join(' ');
+  if (list.length > 4) text += ' ' + t('more')(list.length - 4);
   say(text);
+}
+
+/* ---------------- Calibration (done once by a sighted helper) ---------------- */
+async function calibrate() {
+  if (!S.model) { say(t('wait')); return; }
+  while (S.busy) await new Promise(r => setTimeout(r, 40));
+  S.busy = true;
+  let raw = [];
+  try { raw = await (S.modelHQ || S.model).detect(video, 10, 0.5); } finally { S.busy = false; }
+  const W = video.videoWidth;
+  const p = raw.filter(d => d.class === 'person')
+    .sort((a, b) => Math.abs(a.bbox[0] + a.bbox[2] / 2 - W / 2) - Math.abs(b.bbox[0] + b.bbox[2] / 2 - W / 2))[0];
+  if (!p) { say(t('cal_none')); return; }
+  const TRUE_M = 2;
+  S.calib = Math.max(0.4, Math.min(2.5, TRUE_M / sizeDistance(p)));
+  save('kannu.calib', S.calib.toFixed(3));
+  if (S.pitch !== null) {                               // also learn how high the phone is held
+    const H = video.videoHeight, yb = p.bbox[1] + p.bbox[3];
+    const below = (90 - S.pitch) + Math.atan((yb - H / 2) / focalPx()) * 180 / Math.PI;
+    if (below > 3 && below < 80 && yb < H * 0.97) {
+      S.camH = Math.max(0.5, Math.min(2, TRUE_M * Math.tan(below * Math.PI / 180)));
+      save('kannu.camh', S.camH.toFixed(2));
+    }
+  }
+  S.smooth = {};
+  say(t('cal_done'));
+  setMode('walk', true);
 }
 
 /* ---------------- OCR: read text & money ---------------- */
@@ -495,24 +603,21 @@ function grabFrame(rotate = 0) {
   x.drawImage(video, -w / 2, -h / 2, w, h);
   return c;
 }
-
 async function readText() {
   if (S.ocrBusy) return;
   S.ocrBusy = true;
   say(t('reading'));
   const tick = setInterval(() => beep(440, 0.04, 0, 0.1), 1200);
   try {
-    const worker = await getOcr(S.lang === 'ml' ? 'eng+mal' : 'eng');
+    const worker = await getOcr(S.lang === 'ml' ? 'mal+eng' : 'eng');
     const { data } = await worker.recognize(grabFrame());
     const words = (data.words || []).filter(w => w.confidence > 55 && /[\p{L}\p{N}]/u.test(w.text));
     const text = words.map(w => w.text).join(' ').replace(/\s+/g, ' ').trim();
     clearInterval(tick);
-    if (text.length < 3) say(t('read_fail')); else say(text);
-  } catch (e) {
-    clearInterval(tick); console.error(e); say(t('read_fail'));
-  } finally { S.ocrBusy = false; }
+    say(text.length < 3 ? t('read_fail') : text);
+  } catch (e) { clearInterval(tick); console.error(e); say(t('read_fail')); }
+  finally { S.ocrBusy = false; }
 }
-
 const NOTE_WORDS = [[/TWO\s*THOUSAND/g, 2000], [/FIVE\s*HUNDRED/g, 500], [/TWO\s*HUNDRED/g, 200],
   [/ONE\s*HUNDRED|\bHUNDRED\b/g, 100], [/FIFTY/g, 50], [/TWENTY/g, 20], [/\bTEN\b/g, 10]];
 function guessNote(text) {
@@ -524,14 +629,13 @@ function guessNote(text) {
   const best = Object.entries(score).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
   return best ? +best[0] : null;
 }
-
 async function checkMoney() {
   if (S.ocrBusy) return;
   S.ocrBusy = true;
   say(t('money_check'));
   const tick = setInterval(() => beep(440, 0.04, 0, 0.1), 1200);
   try {
-    const worker = await getOcr(S.lang === 'ml' ? 'eng+mal' : 'eng');
+    const worker = await getOcr(S.lang === 'ml' ? 'mal+eng' : 'eng');
     let note = null;
     for (const rot of [0, 90, 270]) {
       const { data } = await worker.recognize(grabFrame(rot));
@@ -540,9 +644,8 @@ async function checkMoney() {
     }
     clearInterval(tick);
     say(note ? t('money_res')(note) : t('money_fail'));
-  } catch (e) {
-    clearInterval(tick); console.error(e); say(t('money_fail'));
-  } finally { S.ocrBusy = false; }
+  } catch (e) { clearInterval(tick); console.error(e); say(t('money_fail')); }
+  finally { S.ocrBusy = false; }
 }
 
 /* ---------------- Modes ---------------- */
@@ -550,10 +653,11 @@ function updateHud() {
   $('mode').textContent = (S.paused ? '⏸ ' : '') + t('modeNames')[S.mode] + (S.mode === 'find' && S.target ? ': ' + objName(S.target) : '');
   $('lang').textContent = S.lang === 'ml' ? 'മല' : 'EN';
   $('hint').textContent = t('hint');
+  $('cross').style.display = S.mode === 'find' ? 'block' : 'none';
   document.documentElement.lang = S.lang;
 }
 function setMode(mode, quiet = false) {
-  S.mode = mode; S.paused = false; S.last = {}; S.clearSaid = true;
+  S.mode = mode; S.paused = false; S.last = {}; S.clearSaid = true; S.hitStreak = 0; S.pendKey = '';
   if (mode === 'find') S.lastSeenTarget = performance.now();
   updateHud();
   if (quiet) return;
@@ -569,12 +673,17 @@ function primaryAction() {
   if (!S.running) return;
   if (S.mode === 'read') readText();
   else if (S.mode === 'money') checkMoney();
+  else if (S.mode === 'calib') calibrate();
   else describe();
 }
 function setLang(l) {
   S.lang = l; save('kannu.lang', l); updateHud();
   say(t('lang_set'));
-  if (l === 'ml' && voices.length && !pickVoice('ml')) setTimeout(() => say(T.ml.ml_missing, 'low'), 2500);
+  if (l === 'ml' && voices.length && !pickVoice('ml')) setTimeout(() => say(ML_MISSING, 'low'), 2000);
+}
+function setTarget(cls) {
+  if (cls === '__keys') { say(t('keys')); return; }
+  S.target = cls; setMode('find');
 }
 
 /* ---------------- Voice commands ---------------- */
@@ -587,7 +696,7 @@ function listen() {
   beep(988, 0.09, 0, 0.3); vibrate(60);
   const r = new SR();
   r.lang = S.lang === 'ml' ? 'ml-IN' : 'en-IN';
-  r.interimResults = false; r.maxAlternatives = 4; r.continuous = false;
+  r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
   S.listening = true; $('listen').style.display = 'block';
   let got = false;
   r.onresult = e => {
@@ -595,9 +704,7 @@ function listen() {
     const alts = [...e.results[0]].map(a => a.transcript.toLowerCase().trim()).filter(Boolean);
     handleCommand(alts);
   };
-  r.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') say(t('mic_denied'));
-  };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') say(t('mic_denied')); };
   r.onend = () => {
     S.listening = false; $('listen').style.display = 'none';
     if (!got) { beep(440, 0.12, 0, 0.25); setStatus(t('no_hear')); }
@@ -609,112 +716,101 @@ function findClass(s) {
   for (const [word, cls] of FIND_WORDS) if (s.includes(word)) return cls;
   return null;
 }
-
 function parseCommand(s) {
   const has = re => re.test(s);
   if (has(/malayalam|മലയാള/)) return () => setLang('ml');
   if (has(/english|ഇംഗ്ലീഷ്|ഇംഗ്ലിഷ്/)) return () => setLang('en');
   if (has(/\bhelp\b|സഹായ/)) return () => say(t('help'));
-  if (has(/slow|പതുക്കെ|സാവധാനം/)) return () => { S.rate = Math.max(0.6, S.rate - 0.15); save('kannu.rate', S.rate); say(t('slower')); };
-  if (has(/fast|quick|വേഗം|വേഗത/)) return () => { S.rate = Math.min(1.8, S.rate + 0.15); save('kannu.rate', S.rate); say(t('faster')); };
-  if (has(/\bstop\b|pause|quiet|silent|നിർത്ത|മിണ്ടാതെ/)) return () => { S.paused = true; speechSynthesis.cancel(); updateHud(); say(t('paused')); };
+  if (has(/calibrat|കാലിബ്ര|അളവ്/)) return () => setMode('calib');
+  if (has(/slow|പതുക്കെ|സാവധാന|മെല്ലെ/)) return () => { S.rate = Math.max(0.5, S.rate - 0.15); save('kannu.rate', S.rate); say(t('slower')); };
+  if (has(/fast|quick|വേഗ/)) return () => { S.rate = Math.min(1.8, S.rate + 0.15); save('kannu.rate', S.rate); say(t('faster')); };
+  if (has(/\bstop\b|pause|quiet|silent|നിർത്ത|മിണ്ടാ/)) return () => { S.paused = true; speechSynthesis.cancel(); updateHud(); say(t('paused')); };
   if (has(/\bstart\b|resume|continue|തുടങ്ങ|തുടര/)) return () => { S.paused = false; updateHud(); say(t('resumed')); };
-  if (has(/money|note|currency|rupee|cash|പണം|നോട്ട്|രൂപ|കാശ്/)) return () => { setMode('money', true); checkMoney(); };
+  if (has(/money|note|currency|rupee|cash|പണം|നോട്ട്|രൂപ|കാശ്|പൈസ/)) return () => { setMode('money', true); checkMoney(); };
   if (has(/\bread|വായിക്ക|വായന/)) return () => { setMode('read', true); readText(); };
-  if (has(/find|search|where|locate|look for|കണ്ടെത്ത|എവിടെ|തിരയ|തിരഞ്ഞ|നോക്ക്/)) {
+  if (has(/find|search|where|locate|look for|കണ്ടെത്ത|കണ്ടുപിടി|എവിടെ|തിരയ|തിരഞ്ഞ|തപ്പ്/)) {
     const cls = findClass(s);
-    return () => {
-      if (!cls) { say(t('find_unknown')); return; }
-      S.target = cls; setMode('find');
-    };
+    return () => { if (cls) setTarget(cls); else say(t('find_unknown')); };
   }
   if (has(/walk|navigat|നടക്ക|നടത്ത/)) return () => setMode('walk');
   if (has(/what|describe|around|front|see|എന്താ|മുന്നിൽ|കാണ|ചുറ്റും/)) return () => describe();
   const cls = findClass(s);
-  if (cls) return () => { S.target = cls; setMode('find'); };
+  if (cls) return () => setTarget(cls);
   return null;
 }
-
 function handleCommand(alts) {
   setStatus('“' + alts[0] + '”');
-  for (const s of alts) {
-    const action = parseCommand(s);
-    if (action) { action(); return; }
-  }
+  for (const s of alts) { const a = parseCommand(s); if (a) { a(); return; } }
   say(t('not_understood')(alts[0] || ''));
 }
 
-/* ---------------- Gestures: tap, double tap, hold, shake, keyboard ---------------- */
-let downAt = 0, holdTimer = null, held = false, tapTimer = null, taps = 0;
+/* ---------------- Gestures & keyboard ---------------- */
+let holdTimer = null, held = false, tapTimer = null, taps = 0;
 const app = $('app');
-app.addEventListener('pointerdown', e => {
+app.addEventListener('pointerdown', () => {
   if (!S.running) return;
-  downAt = performance.now(); held = false;
-  clearTimeout(holdTimer);
+  held = false; clearTimeout(holdTimer);
   holdTimer = setTimeout(() => { held = true; listen(); }, 650);
 });
 app.addEventListener('pointerup', () => {
   if (!S.running) return;
   clearTimeout(holdTimer);
   if (held) return;
-  taps++;
-  clearTimeout(tapTimer);
-  tapTimer = setTimeout(() => {
-    const n = taps; taps = 0;
-    if (n >= 2) nextMode(); else primaryAction();
-  }, 320);
+  taps++; clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { const n = taps; taps = 0; if (n >= 2) nextMode(); else primaryAction(); }, 320);
 });
 app.addEventListener('pointercancel', () => clearTimeout(holdTimer));
 app.addEventListener('contextmenu', e => e.preventDefault());
 
-let lastShake = 0;
-function onMotion(e) {
-  const a = e.accelerationIncludingGravity; if (!a) return;
-  const mag = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2);
-  const now = performance.now();
-  if (Math.abs(mag - 9.8) > 16 && now - lastShake > 2000) { lastShake = now; listen(); }
-}
-
-document.addEventListener('keydown', e => {   // for testing on a laptop
-  if (!S.running) return;
+document.addEventListener('keydown', e => {   // laptop testing
+  if (!S.running) { if (e.code === 'Space' || e.key === 'Enter') start(); return; }
   if (e.code === 'Space') { e.preventDefault(); primaryAction(); }
   else if (e.key === 'n') nextMode();
   else if (e.key === 'v') listen();
   else if (e.key === 'l') setLang(S.lang === 'en' ? 'ml' : 'en');
   else if (e.key === 'h') say(t('help'));
+  else if (e.key === 'c') setMode('calib');
 });
 
-/* ---------------- Start ---------------- */
-$('startBtn').addEventListener('click', async e => {
-  e.stopPropagation();
-  ac(); beep(660, 0.08);
+/* ---------------- Start: the whole screen is the start button ---------------- */
+let starting = false;
+async function start() {
+  if (starting || S.running) return;
+  starting = true;
+  ac(); beep(660, 0.1); vibrate(80);
   $('start').style.display = 'none';
   updateHud();
   say(t('loading'));
   setupHeadsetButtons();
   keepAwake();
   try {
-    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
-      await DeviceMotionEvent.requestPermission().catch(() => {});
+    for (const Ev of [window.DeviceMotionEvent, window.DeviceOrientationEvent]) {
+      if (Ev && typeof Ev.requestPermission === 'function') await Ev.requestPermission().catch(() => {});
     }
-    window.addEventListener('devicemotion', onMotion);
   } catch (e) {}
+  window.addEventListener('devicemotion', onMotion);
+  window.addEventListener('deviceorientation', onOrientation);
   try { await startCamera(); }
-  catch (err) { console.error(err); say(t('cam_err')); $('start').style.display = 'flex'; return; }
+  catch (err) { console.error(err); say(t('cam_err')); $('start').style.display = 'flex'; starting = false; return; }
   S.running = true;
   loop();
   try {
     await tf.ready();
     S.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
-    await S.model.detect(video);   // warm-up
+    await S.model.detect(video);
   } catch (err) { console.error(err); }
   setMode('walk', true);
   say(t('ready'));
-  if (S.lang === 'ml' && voices.length && !pickVoice('ml')) setTimeout(() => say(T.ml.ml_missing, 'low'), 12000);
-  // preload the OCR engine quietly in the background
-  setTimeout(() => getOcr(S.lang === 'ml' ? 'eng+mal' : 'eng').catch(() => {}), 4000);
-});
+  if (S.lang === 'ml' && voices.length && !pickVoice('ml')) setTimeout(() => say(ML_MISSING, 'low'), 14000);
+  // more accurate model for find & describe, loaded quietly in the background
+  setTimeout(async () => {
+    try { S.modelHQ = await cocoSsd.load({ base: 'mobilenet_v2' }); } catch (e) { console.warn(e); }
+    getOcr(S.lang === 'ml' ? 'mal+eng' : 'eng').catch(() => {});
+  }, 3000);
+}
+$('start').addEventListener('click', e => { e.stopPropagation(); start(); });
 updateHud();
+setStatus('');
 </script>
 </body>
 </html>
